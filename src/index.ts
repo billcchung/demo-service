@@ -11,8 +11,12 @@ initTelemetry({
   criblEndpoint: CRIBL_ENDPOINT,
   authToken: process.env.CRIBL_AUTH_TOKEN,
   // Optional flags:
-  enableAutoInstrumentation: false,
-  // enableMetrics: true,
+  enableAutoInstrumentation: true, // Enabled!
+  enableMetrics: true,
+  enableTracing: true,
+  enableLogging: true,
+  enableDebug: true, // Enabled for demo purposes to see internal logs
+  metricExportInterval: 5000, // Faster metrics for demo (5s)
 });
 
 // 2. Import everything else AFTER initTelemetry
@@ -23,13 +27,8 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware for structured JSON logging (shows log correlation)
 app.use((req, res, next) => {
-  console.log(JSON.stringify({
-    level: 'info',
-    message: `Incoming request: ${req.method} ${req.url}`,
-    timestamp: new Date().toISOString(),
-    // OpenTelemetry auto-injects traceId/spanId into context,
-    // logs will correlate automatically if your framework handles context propagation.
-  }));
+  // Simple log to show it working
+  console.log(`[INFO] Incoming request: ${req.method} ${req.url}`);
   next();
 });
 
@@ -42,10 +41,10 @@ app.get('/', (req: Request, res: Response) => {
 app.get('/process', async (req: Request, res: Response) => {
   console.log('Processing heavy workload...');
   
-  // Simulate 500ms delay
-  await new Promise(resolve => setTimeout(resolve, 500));
+  // Simulate delay
+  await new Promise(resolve => setTimeout(resolve, Math.random() * 1000));
   
-  res.json({ status: 'completed', duration: '500ms' });
+  res.json({ status: 'completed' });
 });
 
 // Endpoint: Simulate Error (for Error Tracking)
