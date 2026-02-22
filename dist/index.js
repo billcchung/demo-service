@@ -52,9 +52,21 @@ const server = app.listen(PORT, () => {
     console.log(`Demo Service running on http://localhost:${PORT}`);
     console.log(`Sending telemetry to: ${CRIBL_ENDPOINT}`);
 });
-process.on('uncaughtException', (err) => {
+process.on('uncaughtException', async (err) => {
     console.error('Uncaught Exception:', err);
+    await (0, cribl_observability_framework_1.shutdown)();
+    process.exit(1);
 });
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', async (reason, promise) => {
     console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+    await (0, cribl_observability_framework_1.shutdown)();
+    process.exit(1);
+});
+process.on('SIGINT', () => {
+    console.log('Received SIGINT. Shutting down gracefully...');
+    server.close(async () => {
+        console.log('HTTP server closed.');
+        await (0, cribl_observability_framework_1.shutdown)();
+        process.exit(0);
+    });
 });

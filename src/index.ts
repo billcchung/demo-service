@@ -1,5 +1,5 @@
 // 1. Initialize Telemetry FIRST (before other imports)
-import { initTelemetry } from 'cribl-observability-framework';
+import { initTelemetry, shutdown } from 'cribl-observability-framework';
 
 // Replace this with your actual Cribl Cloud endpoint later
 const CRIBL_ENDPOINT = process.env.CRIBL_ENDPOINT || 'http://localhost:4318';
@@ -59,9 +59,22 @@ const server = app.listen(PORT, () => {
   console.log(`Sending telemetry to: ${CRIBL_ENDPOINT}`);
 });
 
-process.on('uncaughtException', (err) => {
+process.on('uncaughtException', async (err) => {
   console.error('Uncaught Exception:', err);
+  await shutdown();
+  process.exit(1);
 });
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', async (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  await shutdown();
+  process.exit(1);
+});
+
+process.on('SIGINT', () => {
+  console.log('Received SIGINT. Shutting down gracefully...');
+  server.close(async () => {
+    console.log('HTTP server closed.');
+    await shutdown();
+    process.exit(0);
+  });
 });
